@@ -9,7 +9,8 @@
 	import { twMerge } from 'tailwind-merge';
 	import { tick } from 'svelte';
 	import { Mail } from 'lucide-svelte';
-	import { dev } from '$app/environment';
+	import { browser, dev } from '$app/environment';
+	import posthog from 'posthog-js';
 
 	let { data }: { data: SuperValidated<Infer<LoginFormSchema>> } = $props();
 	let email_input: HTMLInputElement | null = $state(null);
@@ -22,6 +23,12 @@
 			console.log(event);
 			if (event.result.type === 'success') {
 				email_sent = true;
+				// Track successful email submission and identify user
+				if (browser) {
+					const email = $formData.email;
+					posthog.identify(email, { email });
+					posthog.capture('login_email_submitted', { email });
+				}
 			}
 		}
 	});
@@ -29,8 +36,19 @@
 
 	async function handleLoginWithEmail() {
 		loginWithEmail = true;
+		// Track when user clicks to show email login form
+		if (browser) {
+			posthog.capture('login_email_clicked');
+		}
 		await tick();
 		email_input?.focus();
+	}
+
+	function handleGoogleClick() {
+		// Track when user initiates Google OAuth login
+		if (browser) {
+			posthog.capture('login_google_clicked');
+		}
 	}
 </script>
 
@@ -49,6 +67,7 @@
 	{:else}
 		<a
 			href="/login/google"
+			onclick={handleGoogleClick}
 			class={twMerge(
 				buttonVariants({ variant: 'outline', size: 'lg' }),
 				'flex items-center gap-2 max-w-xs'

@@ -1,5 +1,19 @@
 <script>
 	import { page } from '$app/stores';
+	import { browser } from '$app/environment';
+	import { onMount } from 'svelte';
+	import posthog from 'posthog-js';
+
+	// Track error page view - potential churn indicator
+	onMount(() => {
+		if (browser) {
+			posthog.capture('error_page_viewed', {
+				status: $page.status,
+				url: $page.url.pathname,
+				error_message: $page.error?.message
+			});
+		}
+	});
 </script>
 
 <main class="container grid min-h-full place-items-center px-6 py-24 sm:py-32">
