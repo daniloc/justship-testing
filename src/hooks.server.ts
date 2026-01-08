@@ -1,5 +1,6 @@
 import { lucia } from '$lib/server/auth';
-import type { Handle } from '@sveltejs/kit';
+import type { Handle, HandleServerError } from '@sveltejs/kit';
+import { getPostHogClient } from '$lib/server/posthog';
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const sessionId = event.cookies.get(lucia.sessionCookieName);
@@ -29,4 +30,24 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.user = user;
 	event.locals.session = session;
 	return resolve(event);
+};
+
+// Capture server-side errors with PostHog
+export const handleError: HandleServerError = async ({ error, status, message }) => {
+	const posthog = getPostHogClient();
+
+	posthog.capture({
+		distinctId: 'server',
+		event: 'server_error',
+		properties: {
+			error: error instanceof Error ? error.message : String(error),
+			status,
+			message
+		}
+	});
+
+	return {
+		message,
+		status
+	};
 };

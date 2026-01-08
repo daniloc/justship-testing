@@ -13,7 +13,7 @@
 
 	let { children } = $props();
 
-	if (browser && !dev) {
+	if (browser) {
 		beforeNavigate(() => posthog.capture('$pageleave'));
 		afterNavigate(() => posthog.capture('$pageview'));
 	}
